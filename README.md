@@ -1,4 +1,4 @@
-# LMS Starter (Next.js 13 + TypeScript + Express + MongoDB)
+# LMS  (Next.js 13 + TypeScript + Express + MongoDB)
 
 A runnable full-stack starter inspired by the supplied LMS screenshot. Includes a dark learning page, course/lesson sidebar, question posting, replies, JWT auth, and MongoDB models.
 
@@ -25,12 +25,6 @@ npm install
 npm run dev
 ```
 Open http://localhost:3000.
-
-## Demo notes
-- The UI uses sample course data so the learning screen is visible immediately.
-- Backend endpoints are ready for registration/login, course CRUD, questions and replies.
-- Register via `POST /api/auth/register`, then use the returned token as `Authorization: Bearer <token>`.
-- For a real deployment, add input validation, rate limiting, email verification, password reset, upload storage (S3/Cloudinary), and role checks on every admin route.
 
 ## API overview
 - `POST /api/auth/register`
