@@ -29,7 +29,10 @@ function getLocalUsers(): Array<{ name: string; email: string; role: UserRole }>
   }
 }
 
-export async function loginUser(email: string, password: string): Promise<AuthResponse> {
+export async function loginUser(
+  email: string,
+  password: string
+): Promise<AuthResponse> {
   try {
     const res = await fetch(`${API_BASE_URL}/auth/login`, {
       method: "POST",
@@ -41,7 +44,9 @@ export async function loginUser(email: string, password: string): Promise<AuthRe
     return data;
   } catch {
     const users = getLocalUsers();
-    const found = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+    const found = users.find(
+      (u) => u.email.toLowerCase() === email.toLowerCase()
+    );
     return {
       token: "demo-token",
       user: {
@@ -73,7 +78,9 @@ export async function registerUser(payload: {
   } catch {
     const users = getLocalUsers();
     const updated = [
-      ...users.filter((u) => u.email.toLowerCase() !== payload.email.toLowerCase()),
+      ...users.filter(
+        (u) => u.email.toLowerCase() !== payload.email.toLowerCase()
+      ),
       { name: payload.name, email: payload.email, role: payload.role },
     ];
     if (typeof window !== "undefined") {
