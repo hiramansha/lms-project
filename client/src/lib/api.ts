@@ -1,4 +1,17 @@
-import type { AuthResponse, UserRole } from "../types/lms";
+export type DemoUserRole = "student" | "instructor" | "admin";
+
+export interface DemoUser {
+  id: string;
+  name: string;
+  email: string;
+  role: DemoUserRole;
+}
+
+export interface DemoAuthResponse {
+  token: string;
+  user: DemoUser;
+  message?: string;
+}
 
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
@@ -8,7 +21,7 @@ export function getAuthToken(): string | null {
   return localStorage.getItem("lms_token");
 }
 
-export function saveAuthSession(data: AuthResponse): void {
+export function saveAuthSession(data: DemoAuthResponse): void {
   if (typeof window === "undefined") return;
   localStorage.setItem("lms_token", data.token);
   localStorage.setItem("lms_user", JSON.stringify(data.user));
@@ -20,7 +33,7 @@ export function clearAuthSession(): void {
   localStorage.removeItem("lms_user");
 }
 
-function getLocalUsers(): Array<{ name: string; email: string; role: UserRole }> {
+function getLocalUsers(): DemoUser[] {
   if (typeof window === "undefined") return [];
   try {
     return JSON.parse(localStorage.getItem("lms_demo_users") || "[]");
@@ -58,9 +71,9 @@ export async function apiRequest<T = unknown>(
 export async function loginUser(
   email: string,
   password: string
-): Promise<AuthResponse> {
+): Promise<DemoAuthResponse> {
   try {
-    return await apiRequest<AuthResponse>("/auth/login", {
+    return await apiRequest<DemoAuthResponse>("/auth/login", {
       method: "POST",
       body: JSON.stringify({ email, password }),
     });
@@ -86,32 +99,33 @@ export async function registerUser(payload: {
   name: string;
   email: string;
   password: string;
-  role: UserRole;
-}): Promise<AuthResponse> {
+  role: DemoUserRole;
+}): Promise<DemoAuthResponse> {
   try {
-    return await apiRequest<AuthResponse>("/auth/register", {
+    return await apiRequest<DemoAuthResponse>("/auth/register", {
       method: "POST",
       body: JSON.stringify(payload),
     });
   } catch {
     const users = getLocalUsers();
+    const nextUser: DemoUser = {
+      id: "demo-user",
+      name: payload.name,
+      email: payload.email,
+      role: payload.role,
+    };
     const updated = [
       ...users.filter(
         (u) => u.email.toLowerCase() !== payload.email.toLowerCase()
       ),
-      { name: payload.name, email: payload.email, role: payload.role },
+      nextUser,
     ];
     if (typeof window !== "undefined") {
       localStorage.setItem("lms_demo_users", JSON.stringify(updated));
     }
     return {
       token: "demo-token",
-      user: {
-        id: "demo-user",
-        name: payload.name,
-        email: payload.email,
-        role: payload.role,
-      },
+      user: nextUser,
       message: "Account created (frontend demo mode)",
     };
   }
