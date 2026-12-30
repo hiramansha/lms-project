@@ -29,19 +29,41 @@ function getLocalUsers(): Array<{ name: string; email: string; role: UserRole }>
   }
 }
 
+export async function apiRequest<T = unknown>(
+  path: string,
+  options: RequestInit = {}
+): Promise<T> {
+  const token = getAuthToken();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(options.headers as Record<string, string> | undefined),
+  };
+
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers,
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error((data as { message?: string }).message || "Request failed");
+  }
+  return data as T;
+}
+
 export async function loginUser(
   email: string,
   password: string
 ): Promise<AuthResponse> {
   try {
-    const res = await fetch(`${API_BASE_URL}/auth/login`, {
+    return await apiRequest<AuthResponse>("/auth/login", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || "Login failed");
-    return data;
   } catch {
     const users = getLocalUsers();
     const found = users.find(
@@ -67,14 +89,10 @@ export async function registerUser(payload: {
   role: UserRole;
 }): Promise<AuthResponse> {
   try {
-    const res = await fetch(`${API_BASE_URL}/auth/register`, {
+    return await apiRequest<AuthResponse>("/auth/register", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || "Registration failed");
-    return data;
   } catch {
     const users = getLocalUsers();
     const updated = [
