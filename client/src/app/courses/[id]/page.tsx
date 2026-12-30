@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 interface Lesson {
   id: string;
@@ -37,8 +37,8 @@ interface QuestionItem {
 const SECTIONS: Section[] = [
   {
     id: "sec-1",
-    title: "Handle Errors,user authentication",
-    totalLabel: "3 Lessons · 1.23 hours",
+    title: "Module 1: Authentication & Error Handling",
+    totalLabel: "3 Lessons · 1h 14m",
     lessons: [
       {
         id: "1.1",
@@ -48,13 +48,13 @@ const SECTIONS: Section[] = [
       },
       {
         id: "1.2",
-        title: "OTP Activation & Tokens",
+        title: "OTP Activation & JWT Tokens",
         duration: "26m",
         youtubeUrl: "https://www.youtube.com/watch?v=w1fkGHGZs1Q",
       },
       {
         id: "1.3",
-        title: "Protected Routes & Error Handling",
+        title: "Protected Routes & Error Boundaries",
         duration: "24m",
         youtubeUrl: "https://www.youtube.com/watch?v=VeVahOuZIr8",
       },
@@ -62,12 +62,12 @@ const SECTIONS: Section[] = [
   },
   {
     id: "sec-2",
-    title: "course model and course creation",
-    totalLabel: "2 Lessons · 1.20 hours",
+    title: "Module 2: Course Builder, Orders & Q&A",
+    totalLabel: "2 Lessons · 1h 12m",
     lessons: [
       {
         id: "2.1",
-        title: "Admin Sidebar & Course Builder",
+        title: "Admin Sidebar & Course Creation",
         duration: "38m",
         youtubeUrl: "https://www.youtube.com/watch?v=w1fkGHGZs1Q",
       },
@@ -76,6 +76,24 @@ const SECTIONS: Section[] = [
         title: "Orders, Reviews & Notifications",
         duration: "34m",
         youtubeUrl: "https://www.youtube.com/watch?v=VeVahOuZIr8",
+      },
+    ],
+  },
+];
+
+const INITIAL_QUESTIONS: QuestionItem[] = [
+  {
+    id: 1,
+    author: "Ayesha Khan",
+    text: "How should we structure protected routes before connecting the backend API?",
+    timeAgo: "2 hours ago",
+    replies: [
+      {
+        id: 11,
+        author: "Hira Mansha",
+        verified: true,
+        text: "Guard the dashboard/course routes via auth context and fall back to local session state during frontend review.",
+        timeAgo: "1 hour ago",
       },
     ],
   },
@@ -95,7 +113,7 @@ function getYouTubeId(url: string): string {
 
 export default function CourseAccessPage() {
   const params = useParams<{ id: string }>();
-  const courseId = params?.id || "64ec2e67fa96963f471c9210";
+  const courseId = params?.id || "mern-lms-ts";
 
   const [dark, setDark] = useState(true);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
@@ -103,49 +121,24 @@ export default function CourseAccessPage() {
     "sec-2": true,
   });
   const [activeLesson, setActiveLesson] = useState<Lesson>(SECTIONS[0].lessons[0]);
+  const [completedIds, setCompletedIds] = useState<string[]>(["1.1"]);
 
   const [questionDraft, setQuestionDraft] = useState("");
-  const [questions, setQuestions] = useState<QuestionItem[]>([
-    {
-      id: 1,
-      author: "Shahriar Sajeeb",
-      text: "Hey it's our first question!",
-      timeAgo: "12 hours ago",
-      replies: [
-        {
-          id: 11,
-          author: "shahriar sajeeb",
-          verified: true,
-          text: "Hi this is first answer",
-          timeAgo: "just now",
-        },
-      ],
-    },
-    {
-      id: 2,
-      author: "Shahriar Sajeeb",
-      text: "Hey",
-      timeAgo: "12 hours ago",
-      replies: [],
-    },
-    {
-      id: 3,
-      author: "Shahriar Sajeeb",
-      text: "hello",
-      timeAgo: "12 hours ago",
-      replies: [],
-    },
-  ]);
-
-  const [expandedReplies, setExpandedReplies] = useState<Record<number, boolean>>({
-    1: true,
-  });
+  const [questions, setQuestions] = useState<QuestionItem[]>(INITIAL_QUESTIONS);
+  const [expandedReplies, setExpandedReplies] = useState<Record<number, boolean>>({ 1: true });
   const [answerDrafts, setAnswerDrafts] = useState<Record<number, string>>({});
+
+  const allLessons = useMemo(
+    () => SECTIONS.flatMap((section) => section.lessons),
+    []
+  );
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(`elearning_qa_${courseId}`);
-      if (saved) setQuestions(JSON.parse(saved));
+      const savedQa = localStorage.getItem(`learnhub_qa_v2_${courseId}`);
+      if (savedQa) setQuestions(JSON.parse(savedQa));
+      const savedDone = localStorage.getItem(`learnhub_done_v2_${courseId}`);
+      if (savedDone) setCompletedIds(JSON.parse(savedDone));
     } catch {
       // ignore storage errors
     }
@@ -154,10 +147,24 @@ export default function CourseAccessPage() {
   function persistQuestions(next: QuestionItem[]) {
     setQuestions(next);
     try {
-      localStorage.setItem(`elearning_qa_${courseId}`, JSON.stringify(next));
+      localStorage.setItem(`learnhub_qa_v2_${courseId}`, JSON.stringify(next));
     } catch {
       // ignore storage errors
     }
+  }
+
+  function toggleComplete(lessonId: string) {
+    setCompletedIds((prev) => {
+      const next = prev.includes(lessonId)
+        ? prev.filter((id) => id !== lessonId)
+        : [...prev, lessonId];
+      try {
+        localStorage.setItem(`learnhub_done_v2_${courseId}`, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
   }
 
   function handleAskQuestion(e: React.FormEvent) {
@@ -202,6 +209,9 @@ export default function CourseAccessPage() {
     setExpandedReplies((prev) => ({ ...prev, [questionId]: true }));
   }
 
+  const currentIndex = allLessons.findIndex((item) => item.id === activeLesson.id);
+  const nextLesson = currentIndex >= 0 ? allLessons[currentIndex + 1] : undefined;
+  const progressPct = Math.round((completedIds.length / allLessons.length) * 100);
   const embedId = getYouTubeId(activeLesson.youtubeUrl);
 
   return (
@@ -219,7 +229,7 @@ export default function CourseAccessPage() {
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
           <Link href="/" className="text-2xl font-bold tracking-tight">
-            ELearning
+            Learn<span className="text-cyan-400">Hub</span>
           </Link>
 
           <nav className="flex items-center gap-6 text-sm">
@@ -230,15 +240,13 @@ export default function CourseAccessPage() {
               Courses
             </Link>
             <Link href="/dashboard" className="hover:text-cyan-400">
-              About
+              Dashboard
             </Link>
             <Link href="/admin" className="hover:text-cyan-400">
-              Policy
-            </Link>
-            <Link href="/#faq" className="hover:text-cyan-400">
-              FAQ
+              Admin
             </Link>
             <button
+              type="button"
               onClick={() => setDark((d) => !d)}
               className="rounded-full border border-slate-700 px-2.5 py-1 text-xs"
               aria-label="Toggle theme"
@@ -249,7 +257,7 @@ export default function CourseAccessPage() {
               href="/profile"
               className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white"
             >
-              U
+              H
             </Link>
           </nav>
         </div>
@@ -257,6 +265,33 @@ export default function CourseAccessPage() {
 
       <main className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 py-8 lg:grid-cols-12">
         <section className="space-y-6 lg:col-span-8">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800/80 bg-[#0b101b] px-5 py-4">
+            <div>
+              <p className="text-xs uppercase tracking-wider text-cyan-400">
+                Lesson {activeLesson.id} · {progressPct}% Completed
+              </p>
+              <h1 className="text-xl font-semibold">{activeLesson.title}</h1>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => toggleComplete(activeLesson.id)}
+                className="rounded-lg border border-slate-700 px-3.5 py-2 text-xs font-medium hover:border-cyan-400"
+              >
+                {completedIds.includes(activeLesson.id) ? "Completed ✓" : "Mark Complete"}
+              </button>
+              {nextLesson && (
+                <button
+                  type="button"
+                  onClick={() => setActiveLesson(nextLesson)}
+                  className="rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-blue-500"
+                >
+                  Next Lesson →
+                </button>
+              )}
+            </div>
+          </div>
+
           <div className="overflow-hidden rounded-xl border border-slate-800 bg-black">
             <iframe
               key={embedId}
@@ -274,10 +309,10 @@ export default function CourseAccessPage() {
                 S
               </div>
               <textarea
-                rows={4}
+                rows={3}
                 value={questionDraft}
                 onChange={(e) => setQuestionDraft(e.target.value)}
-                placeholder="Write your question..."
+                placeholder="Ask a question about this lesson..."
                 className="w-full rounded-lg border border-slate-700 bg-[#0b101b] p-3.5 text-sm outline-none focus:border-blue-500"
               />
             </div>
@@ -286,7 +321,7 @@ export default function CourseAccessPage() {
                 type="submit"
                 className="rounded-md bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-500"
               >
-                Submit
+                Submit Question
               </button>
             </div>
           </form>
@@ -312,7 +347,7 @@ export default function CourseAccessPage() {
                         }
                         className="pt-1 text-xs text-slate-400 hover:text-white"
                       >
-                        {isOpen ? "Hide Replies" : "Add Reply"} 💬 {q.replies.length}
+                        {isOpen ? "Hide Replies" : "Show Replies"} · {q.replies.length}
                       </button>
 
                       {isOpen && (
@@ -324,10 +359,10 @@ export default function CourseAccessPage() {
                               </div>
                               <div>
                                 <p className="text-xs font-semibold">
-                                  {r.author}{" "}
+                                  {r.author}
                                   {r.verified && (
-                                    <span className="ml-1 inline-block rounded-full bg-blue-500 px-1 text-[10px] text-white">
-                                      ✓
+                                    <span className="ml-1.5 inline-block rounded-full bg-blue-500 px-1.5 text-[10px] text-white">
+                                      Instructor
                                     </span>
                                   )}
                                 </p>
@@ -344,15 +379,15 @@ export default function CourseAccessPage() {
                               onChange={(e) =>
                                 setAnswerDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))
                               }
-                              placeholder="Enter your answer..."
+                              placeholder="Write a reply..."
                               className="flex-1 bg-transparent text-xs outline-none"
                             />
                             <button
                               type="button"
                               onClick={() => handleAddAnswer(q.id)}
-                              className="text-xs text-slate-300 hover:text-white"
+                              className="text-xs text-cyan-400 hover:text-cyan-300"
                             >
-                              Submit
+                              Reply
                             </button>
                           </div>
                         </div>
@@ -366,54 +401,64 @@ export default function CourseAccessPage() {
         </section>
 
         <aside className="space-y-4 lg:col-span-4">
-          {SECTIONS.map((sec) => {
-            const isOpen = !!openSections[sec.id];
-            return (
-              <div
-                key={sec.id}
-                className="border-b border-slate-800 pb-4"
-              >
-                <button
-                  type="button"
-                  onClick={() =>
-                    setOpenSections((prev) => ({ ...prev, [sec.id]: !prev[sec.id] }))
-                  }
-                  className="flex w-full items-start justify-between text-left"
-                >
-                  <div>
-                    <h2 className="text-base font-medium leading-snug">{sec.title}</h2>
-                    <p className="mt-1 text-xs text-slate-400">{sec.totalLabel}</p>
-                  </div>
-                  <span className="ml-3 text-slate-400">{isOpen ? "⌃" : "⌄"}</span>
-                </button>
+          <div className="rounded-xl border border-slate-800/80 bg-[#0b101b] p-4">
+            <div className="mb-3 flex items-center justify-between text-xs text-slate-400">
+              <span>Course Curriculum</span>
+              <span>
+                {completedIds.length}/{allLessons.length} done
+              </span>
+            </div>
 
-                {isOpen && (
-                  <div className="mt-3 space-y-1.5">
-                    {sec.lessons.map((lesson) => {
-                      const active = activeLesson.id === lesson.id;
-                      return (
-                        <button
-                          key={lesson.id}
-                          type="button"
-                          onClick={() => setActiveLesson(lesson)}
-                          className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs ${
-                            active
-                              ? "bg-blue-600/20 text-cyan-300"
-                              : "text-slate-300 hover:bg-slate-900"
-                          }`}
-                        >
-                          <span>
-                            {lesson.id} {lesson.title}
-                          </span>
-                          <span className="text-slate-400">{lesson.duration}</span>
-                        </button>
-                      );
-                    })}
+            <div className="space-y-4">
+              {SECTIONS.map((sec) => {
+                const isOpen = !!openSections[sec.id];
+                return (
+                  <div key={sec.id} className="border-b border-slate-800 pb-4 last:border-b-0 last:pb-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenSections((prev) => ({ ...prev, [sec.id]: !prev[sec.id] }))
+                      }
+                      className="flex w-full items-start justify-between text-left"
+                    >
+                      <div>
+                        <h2 className="text-sm font-semibold leading-snug">{sec.title}</h2>
+                        <p className="mt-1 text-xs text-slate-400">{sec.totalLabel}</p>
+                      </div>
+                      <span className="ml-3 text-slate-400">{isOpen ? "⌃" : "⌄"}</span>
+                    </button>
+
+                    {isOpen && (
+                      <div className="mt-3 space-y-1.5">
+                        {sec.lessons.map((lesson) => {
+                          const active = activeLesson.id === lesson.id;
+                          const done = completedIds.includes(lesson.id);
+                          return (
+                            <button
+                              key={lesson.id}
+                              type="button"
+                              onClick={() => setActiveLesson(lesson)}
+                              className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs ${
+                                active
+                                  ? "bg-blue-600/20 text-cyan-300"
+                                  : "text-slate-300 hover:bg-slate-900"
+                              }`}
+                            >
+                              <span>
+                                {done ? "✓ " : ""}
+                                {lesson.id} {lesson.title}
+                              </span>
+                              <span className="text-slate-400">{lesson.duration}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            );
-          })}
+                );
+              })}
+            </div>
+          </div>
         </aside>
       </main>
     </div>
