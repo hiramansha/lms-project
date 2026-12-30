@@ -1,227 +1,213 @@
-
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 
-const courses = [
+interface User {
+  id?: string;
+  name: string;
+  email?: string;
+  role: "student" | "instructor" | "admin";
+}
+
+interface Course {
+  id: string;
+  title: string;
+  level: "Beginner" | "Intermediate" | "Advanced";
+  instructorName: string;
+  lessonsCount: number;
+  summary: string;
+}
+
+const COURSES: Course[] = [
   {
-    title: "Full Stack Web Development",
-    category: "Development",
-    lessons: "24 Lessons",
-    duration: "12 Hours",
-    level: "Beginner",
-    color: "from-blue-600 to-indigo-700",
-    icon: "💻",
-  },
-  {
-    title: "UI/UX Design Masterclass",
-    category: "Design",
-    lessons: "18 Lessons",
-    duration: "8 Hours",
+    id: "ui-ux-systems",
+    title: "UI/UX Design Systems & Prototyping",
     level: "Intermediate",
-    color: "from-purple-600 to-pink-700",
-    icon: "🎨",
+    instructorName: "Prof. Nicole Chen",
+    lessonsCount: 18,
+    summary: "Tokens, responsive grids, accessible components, and interactive states.",
   },
   {
-    title: "Database Management",
-    category: "Programming",
-    lessons: "20 Lessons",
-    duration: "10 Hours",
+    id: "fullstack-nextjs",
+    title: "Full-Stack Next.js, Node & MongoDB",
+    level: "Advanced",
+    instructorName: "Tariq Mahmood",
+    lessonsCount: 24,
+    summary: "JWT auth, REST APIs, enrollments, lesson tracking, and deployment.",
+  },
+  {
+    id: "react-foundations",
+    title: "React & TypeScript Foundations",
     level: "Beginner",
-    color: "from-emerald-600 to-teal-700",
-    icon: "🗄️",
+    instructorName: "Sana Tariq",
+    lessonsCount: 12,
+    summary: "Components, hooks, state management, and clean UI patterns.",
   },
 ];
 
-export default function Home() {
+export default function HomePage() {
+  const [user, setUser] = useState<User | null>(null);
+  const [enrolledIds, setEnrolledIds] = useState<string[]>(["ui-ux-systems"]);
+  const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    try {
+      const rawUser = localStorage.getItem("lms_user");
+      if (rawUser) setUser(JSON.parse(rawUser));
+
+      const rawEnrolled = localStorage.getItem("lms_enrolled");
+      if (rawEnrolled) setEnrolledIds(JSON.parse(rawEnrolled));
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  function handleEnroll(courseId: string) {
+    setEnrolledIds((prev) => {
+      const next = prev.includes(courseId) ? prev : [...prev, courseId];
+      try {
+        localStorage.setItem("lms_enrolled", JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }
+
+  function handleLogout() {
+    localStorage.removeItem("lms_token");
+    localStorage.removeItem("lms_user");
+    setUser(null);
+  }
+
+  const filteredCourses = COURSES.filter(
+    (c) =>
+      c.title.toLowerCase().includes(search.toLowerCase()) ||
+      c.instructorName.toLowerCase().includes(search.toLowerCase())
+  );
+
   return (
-    <main className="min-h-screen bg-[#070b14] text-white">
-
-      {/* Navbar */}
-      <header className="sticky top-0 z-50 border-b border-slate-800 bg-[#080d17]/95">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
-
-          <Link href="/" className="text-2xl font-bold">
-            Learn<span className="text-blue-500">Hub</span>
+    <div className="min-h-screen bg-[#070b14] text-white">
+      <header className="border-b border-slate-800 bg-[#0d1422]">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-4">
+          <Link href="/" className="text-xl font-bold">
+            Learn<span className="text-amber-400">Hub</span>
           </Link>
 
-          <nav className="hidden gap-8 text-sm text-slate-300 md:flex">
-            <Link href="/">Home</Link>
-            <Link href="#courses">Courses</Link>
-            <Link href="#about">About</Link>
-            <Link href="#contact">Contact</Link>
-          </nav>
+          <div className="flex flex-1 items-center justify-end gap-3">
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search courses..."
+              className="w-full max-w-xs rounded-lg border border-slate-700 bg-[#070b14] px-3 py-2 text-sm outline-none focus:border-amber-400"
+            />
 
-          <div className="flex gap-3">
-            <Link href="/login"
-              className="rounded-lg border border-slate-600 px-4 py-2 text-sm">
-              Login
-            </Link>
-
-            <Link href="/register"
-              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold hover:bg-blue-500">
-              Sign Up
-            </Link>
+            {user ? (
+              <div className="flex items-center gap-3">
+                <span className="rounded-full border border-amber-400/40 px-3 py-1.5 text-xs text-amber-300">
+                  {user.name} ({user.role})
+                </span>
+                <button
+                  onClick={handleLogout}
+                  className="rounded-lg bg-slate-800 px-3 py-2 text-xs font-medium hover:bg-slate-700"
+                >
+                  Logout
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/login"
+                  className="rounded-lg border border-slate-700 px-3.5 py-2 text-xs font-medium hover:border-amber-400"
+                >
+                  Login
+                </Link>
+                <Link
+                  href="/register"
+                  className="rounded-lg bg-amber-400 px-3.5 py-2 text-xs font-semibold text-black hover:bg-amber-300"
+                >
+                  Sign Up
+                </Link>
+              </div>
+            )}
           </div>
-
         </div>
       </header>
 
-      {/* Hero */}
-      <section className="mx-auto grid max-w-7xl items-center gap-12 px-6 py-24 md:grid-cols-2">
-
-        <div>
-          <p className="mb-5 text-sm font-semibold uppercase tracking-widest text-blue-400">
-            Welcome to LearnHub LMS
+      <main className="mx-auto max-w-6xl space-y-8 px-5 py-10">
+        <section className="rounded-2xl border border-amber-400/20 bg-[#0d1422] p-7">
+          <p className="text-xs font-semibold tracking-widest text-amber-400">
+            ACADEMY LIVE LMS
           </p>
-
-          <h1 className="text-4xl font-extrabold leading-tight md:text-6xl">
-            Learn New Skills.
-            <span className="block text-blue-500">
-              Build Your Future.
-            </span>
+          <h1 className="mt-2 text-3xl font-bold">
+            Build real software &amp; product skills
           </h1>
-
-          <p className="mt-6 max-w-lg leading-7 text-slate-400">
-            Discover professional courses, learn from expert instructors
-            and improve your skills through an interactive learning platform.
+          <p className="mt-2 max-w-2xl text-sm text-slate-400">
+            Browse courses, track your enrollments, and continue straight into your
+            lessons.
           </p>
 
-          <div className="mt-8 flex flex-wrap gap-4">
-            <Link href="#courses"
-              className="rounded-lg bg-blue-600 px-7 py-3 font-semibold hover:bg-blue-500">
-              Explore Courses →
-            </Link>
-
-            <Link href="/register"
-              className="rounded-lg border border-slate-600 px-7 py-3 font-semibold hover:bg-slate-800">
-              Get Started
-            </Link>
-          </div>
-
-          <div className="mt-12 flex gap-10">
-            <div>
-              <h3 className="text-2xl font-bold">20+</h3>
-              <p className="text-sm text-slate-400">Courses</p>
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="rounded-xl border border-slate-800 bg-[#070b14] p-4">
+              <p className="text-xs text-slate-400">Available Courses</p>
+              <p className="mt-1 text-2xl font-bold text-amber-400">
+                {COURSES.length}
+              </p>
             </div>
-            <div>
-              <h3 className="text-2xl font-bold">500+</h3>
-              <p className="text-sm text-slate-400">Students</p>
+            <div className="rounded-xl border border-slate-800 bg-[#070b14] p-4">
+              <p className="text-xs text-slate-400">Enrolled Courses</p>
+              <p className="mt-1 text-2xl font-bold text-amber-400">
+                {enrolledIds.length}
+              </p>
             </div>
-            <div>
-              <h3 className="text-2xl font-bold">15+</h3>
-              <p className="text-sm text-slate-400">Instructors</p>
+            <div className="rounded-xl border border-slate-800 bg-[#070b14] p-4">
+              <p className="text-xs text-slate-400">Account Status</p>
+              <p className="mt-1 text-2xl font-bold text-amber-400">
+                {user ? "Signed In" : "Guest"}
+              </p>
             </div>
           </div>
-        </div>
+        </section>
 
-        <div className="rounded-3xl border border-slate-700 bg-gradient-to-br from-blue-950 via-slate-900 to-purple-950 p-10 shadow-2xl">
-          <div className="rounded-2xl border border-slate-700 bg-[#0b1220] p-7">
-            <p className="text-sm text-blue-400">YOUR LEARNING JOURNEY</p>
-            <h2 className="mt-4 text-3xl font-bold">
-              Start Learning Today
-            </h2>
-
-            <div className="mt-8 space-y-5">
-              {["Web Development", "UI/UX Design", "Database Skills"].map((item, i) => (
-                <div key={item} className="rounded-xl bg-slate-800 p-4">
-                  <div className="flex justify-between text-sm">
-                    <span>{item}</span>
-                    <span className="text-blue-400">{[85, 65, 45][i]}%</span>
+        <section className="space-y-4">
+          <h2 className="text-xl font-semibold">Course Catalog</h2>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            {filteredCourses.map((course) => {
+              const isEnrolled = enrolledIds.includes(course.id);
+              return (
+                <article
+                  key={course.id}
+                  className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-[#0d1422] p-5"
+                >
+                  <div>
+                    <span className="rounded bg-amber-400/15 px-2.5 py-1 text-xs font-medium text-amber-300">
+                      {course.level}
+                    </span>
+                    <h3 className="mt-3 text-lg font-semibold">{course.title}</h3>
+                    <p className="mt-1 text-xs text-slate-400">
+                      {course.instructorName} · {course.lessonsCount} lessons
+                    </p>
+                    <p className="mt-3 text-sm text-slate-300">{course.summary}</p>
                   </div>
-                  <div className="mt-3 h-2 rounded-full bg-slate-700">
-                    <div
-                      className="h-2 rounded-full bg-blue-500"
-                      style={{ width: `${[85, 65, 45][i]}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
+
+                  <button
+                    onClick={() => handleEnroll(course.id)}
+                    className={`mt-6 w-full rounded-lg py-2.5 text-sm font-semibold ${
+                      isEnrolled
+                        ? "border border-amber-400/40 bg-amber-400/10 text-amber-300"
+                        : "bg-amber-400 text-black hover:bg-amber-300"
+                    }`}
+                  >
+                    {isEnrolled ? "Enrolled ✓" : "Enroll Now"}
+                  </button>
+                </article>
+              );
+            })}
           </div>
-        </div>
-
-      </section>
-
-      {/* Courses */}
-      <section id="courses" className="mx-auto max-w-7xl px-6 py-20">
-
-        <div className="mb-12 text-center">
-          <p className="text-sm font-semibold uppercase tracking-widest text-blue-400">
-            Our Courses
-          </p>
-
-          <h2 className="mt-3 text-3xl font-bold md:text-4xl">
-            Explore Popular Courses
-          </h2>
-
-          <p className="mt-4 text-slate-400">
-            Choose your course and start your learning journey.
-          </p>
-        </div>
-
-        <div className="grid gap-7 md:grid-cols-3">
-          {courses.map((course) => (
-            <div key={course.title}
-              className="overflow-hidden rounded-2xl border border-slate-800 bg-[#0d1422] transition hover:-translate-y-1 hover:border-blue-500">
-
-              <div className={`flex h-48 items-center justify-center bg-gradient-to-br ${course.color}`}>
-                <span className="text-7xl">{course.icon}</span>
-              </div>
-
-              <div className="p-6">
-                <span className="text-xs font-semibold text-blue-400">
-                  {course.category}
-                </span>
-
-                <h3 className="mt-3 text-xl font-bold">
-                  {course.title}
-                </h3>
-
-                <div className="mt-5 flex justify-between text-xs text-slate-400">
-                  <span>{course.lessons}</span>
-                  <span>{course.duration}</span>
-                </div>
-
-                <p className="mt-3 text-sm text-slate-400">
-                  Level: {course.level}
-                </p>
-
-                <Link href="/course"
-                  className="mt-6 block rounded-lg bg-blue-600 py-3 text-center text-sm font-semibold hover:bg-blue-500">
-                  View Course →
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* About */}
-      <section id="about" className="border-y border-slate-800 bg-[#0b1220] px-6 py-20">
-        <div className="mx-auto max-w-4xl text-center">
-          <h2 className="text-3xl font-bold">About LearnHub</h2>
-          <p className="mt-5 leading-8 text-slate-400">
-            LearnHub is an online Learning Management System where
-            students can access courses, watch lessons, track progress
-            and communicate with instructors through discussions.
-          </p>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer id="contact" className="px-6 py-10 text-center">
-        <h2 className="text-xl font-bold">
-          Learn<span className="text-blue-500">Hub</span>
-        </h2>
-        <p className="mt-3 text-sm text-slate-500">
-          Learn Today. Lead Tomorrow.
-        </p>
-        <p className="mt-6 text-xs text-slate-600">
-          © 2026 LearnHub LMS. All Rights Reserved.
-        </p>
-      </footer>
-
-    </main>
+        </section>
+      </main>
+    </div>
   );
 }
